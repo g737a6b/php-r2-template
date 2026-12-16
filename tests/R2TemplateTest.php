@@ -2,6 +2,7 @@
 
 require(__DIR__."/../autoload.php");
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use R2Template\R2Template;
 
@@ -62,6 +63,31 @@ class R2TemplateTest extends TestCase
         $text = "Silence is golden.";
         $Template = new R2Template($path);
         $this->assertSame($text, $Template->getContents("echo_var.php", ["var" => $text]));
+    }
+
+    #[TestWith([RuntimeException::class, false])]
+    #[TestWith([Error::class, true])]
+    public function testGetContentsRestoresCallerBufferOnFailure(string $failureClass, bool $nested): void
+    {
+        $Template = new R2Template(__DIR__."/templates");
+        $failure = new $failureClass("Rendering failed");
+        $level = ob_get_level();
+        ob_start();
+        try {
+            echo "before";
+            $Template->getContents("throw.php", ["failure" => $failure, "nested" => $nested]);
+            $this->fail("Expected the template failure to propagate");
+        } catch (RuntimeException | Error $caught) {
+            $this->assertSame($failure, $caught);
+            $this->assertSame($level + 1, ob_get_level());
+            echo "after";
+            $this->assertSame("beforeafter", ob_get_contents());
+            $this->assertSame("ok", $Template->getContents("echo_var.php", ["var" => "ok"]));
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
     }
 
     public function testClearVars()
