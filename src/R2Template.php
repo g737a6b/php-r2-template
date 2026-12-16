@@ -104,11 +104,17 @@ class R2Template
      */
     public function getContents(string $file, array $vars = [], bool $usePath = true): string
     {
+        $level = ob_get_level();
         ob_start();
-        $this->display($file, $vars, $usePath);
-        $result = ob_get_contents();
-        ob_end_clean();
-        return $result;
+        try {
+            $this->display($file, $vars, $usePath);
+            return ob_get_contents();
+        } finally {
+            // A template can leave nested buffers open when it throws.
+            while (ob_get_level() > $level && (ob_get_status()["flags"] & PHP_OUTPUT_HANDLER_REMOVABLE)) {
+                ob_end_clean();
+            }
+        }
     }
 
     /**

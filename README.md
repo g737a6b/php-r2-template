@@ -1,13 +1,39 @@
 # R2Template ![main](https://github.com/g737a6b/php-r2-template/workflows/main/badge.svg)
 
-PHP template library.
+A lightweight PHP template library with no external dependencies.
 
 ## Usage Examples
 
+Create `templates/echo_vars.php` and escape the values for HTML output.
+
 ```php
-$R2Template = new R2Template\R2Template("./templates");
+<?= htmlspecialchars($var1) ?> <?= htmlspecialchars($var2) ?>
+```
+
+### Display a template
+
+```php
+<?php
+require __DIR__ . "/vendor/autoload.php";
+
+$R2Template = new R2Template\R2Template(__DIR__ . "/templates");
 $R2Template->set("var1", "foo");
 $R2Template->set("var2", "bar");
+$R2Template->display("echo_vars.php"); // foo bar
+```
+
+### Get the rendered content as a string
+
+```php
+$content = $R2Template->getContents("echo_vars.php"); // "foo bar"
+```
+
+### Pass variables when rendering
+
+Variables passed to `display()` or `getContents()` override values assigned with `set()` for that render only.
+
+```php
+$R2Template->display("echo_vars.php", ["var2" => "baz"]); // foo baz
 $R2Template->display("echo_vars.php"); // foo bar
 ```
 
